@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Sahil Yadav — Video Editor</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --red: #FF2D2D;
+    --dark: #0A0A0A;
+    --gray: #111111;
+    --muted: #444;
+    --light: #f0ece4;
+    --accent: #FFD93D;
+  }
+
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--dark);
+    color: var(--light);
+    font-family: 'DM Sans', sans-serif;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* CUSTOM CURSOR */
+  .cursor {
+    width: 12px; height: 12px;
+    background: var(--red);
+    border-radius: 50%;
+    position: fixed; top: 0; left: 0;
+    pointer-events: none;
+    z-index: 9999;
+    transition: transform 0.15s ease;
+    mix-blend-mode: difference;
+  }
+  .cursor-ring {
+    width: 36px; height: 36px;
+    border: 1px solid rgba(255,255,255,0.4);
+    border-radius: 50%;
+    position: fixed; top: 0; left: 0;
+    pointer-events: none;
+    z-index: 9998;
+    transition: transform 0.35s ease, width 0.2s, height 0.2s;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed; top: 0; width: 100%; z-index: 100;
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 24px 48px;
+    mix-blend-mode: difference;
+  }
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.4rem;
+    letter-spacing: 3px;
+    color: white;
+  }
+  .nav-links { display: flex; gap: 36px; }
+  .nav-links a {
+    color: rgba(255,255,255,0.6);
+    text-decoration: none;
+    font-size: 0.78rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    transition: color 0.2s;
+  }
+  .nav-links a:hover { color: white; }
+
+  /* HERO */
+  .hero {
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+    justify-content: flex-end;
+    padding: 0 48px 80px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero-bg {
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 70% 40%, #1a0a0a 0%, #0A0A0A 60%);
+  }
+
+  .hero-noise {
+    position: absolute; inset: 0;
+    opacity: 0.04;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+    background-size: 200px;
+  }
+
+  .hero-line {
+    position: absolute; left: 48px; top: 0;
+    width: 1px; height: 100%;
+    background: linear-gradient(to bottom, transparent, rgba(255,45,45,0.3), transparent);
+  }
+
+  .tag {
+    font-size: 0.72rem;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--red);
+    margin-bottom: 20px;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.2s forwards;
+  }
+
+  h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(5rem, 14vw, 13rem);
+    line-height: 0.9;
+    letter-spacing: -2px;
+    color: white;
+    position: relative;
+    z-index: 1;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.4s forwards;
+  }
+
+  h1 span { color: var(--red); }
+
+  .hero-sub {
+    margin-top: 32px;
+    font-size: 1.05rem;
+    font-weight: 300;
+    color: rgba(240,236,228,0.5);
+    max-width: 420px;
+    line-height: 1.7;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.6s forwards;
+  }
+
+  .hero-cta {
+    margin-top: 40px;
+    display: flex; gap: 20px; align-items: center;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.8s forwards;
+  }
+
+  .btn-primary {
+    background: var(--red);
+    color: white;
+    padding: 14px 32px;
+    font-size: 0.8rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    text-decoration: none;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+    transition: background 0.2s, transform 0.2s;
+    display: inline-block;
+  }
+  .btn-primary:hover { background: #e01f1f; transform: translateY(-2px); }
+
+  .btn-ghost {
+    color: rgba(255,255,255,0.5);
+    font-size: 0.78rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    text-decoration: none;
+    border-bottom: 1px solid rgba(255,255,255,0.2);
+    padding-bottom: 2px;
+    transition: color 0.2s;
+  }
+  .btn-ghost:hover { color: white; }
+
+  .scroll-hint {
+    position: absolute; right: 48px; bottom: 80px;
+    writing-mode: vertical-rl;
+    font-size: 0.65rem;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.2);
+    opacity: 0;
+    animation: fadeUp 1s 1.2s forwards;
+  }
+
+  /* MARQUEE */
+  .marquee-wrap {
+    overflow: hidden;
+    border-top: 1px solid #1a1a1a;
+    border-bottom: 1px solid #1a1a1a;
+    background: var(--gray);
+    padding: 14px 0;
+  }
+  .marquee-track {
+    display: flex; gap: 60px;
+    animation: marquee 18s linear infinite;
+    white-space: nowrap;
+  }
+  .marquee-track span {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1rem;
+    letter-spacing: 4px;
+    color: rgba(255,255,255,0.2);
+  }
+  .marquee-track span.highlight { color: var(--red); }
+  @keyframes marquee {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+
+  /* ABOUT */
+  section { padding: 120px 48px; }
+
+  .section-label {
+    font-size: 0.65rem;
+    letter-spacing: 5px;
+    text-transform: uppercase;
+    color: var(--red);
+    margin-bottom: 60px;
+    display: flex; align-items: center; gap: 16px;
+  }
+  .section-label::after {
+    content: '';
+    flex: 1; max-width: 60px;
+    height: 1px;
+    background: var(--red);
+    opacity: 0.4;
+  }
+
+  .about-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 80px;
+    align-items: start;
+  }
+
+  .about-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(2.5rem, 5vw, 5rem);
+    line-height: 1;
+    color: white;
+  }
+
+  .about-title em {
+    font-style: italic;
+    color: var(--accent);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 300;
+  }
+
+  .about-body {
+    font-size: 1rem;
+    line-height: 1.9;
+    color: rgba(240,236,228,0.6);
+    font-weight: 300;
+  }
+
+  .about-body strong { color: white; font-weight: 500; }
+
+  .stats {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 32px; margin-top: 48px;
+  }
+
+  .stat-item {}
+  .stat-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 3.5rem;
+    color: white;
+    line-height: 1;
+  }
+  .stat-num span { color: var(--red); }
+  .stat-label {
+    font-size: 0.72rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+
+  /* SKILLS */
+  .skills-section { background: var(--gray); }
+
+  .skills-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2px;
+    margin-top: 0;
+  }
+
+  .skill-card {
+    background: #0f0f0f;
+    padding: 40px 36px;
+    transition: background 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+  .skill-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0;
+    width: 3px; height: 0;
+    background: var(--red);
+    transition: height 0.4s ease;
+  }
+  .skill-card:hover { background: #141414; }
+  .skill-card:hover::before { height: 100%; }
+
+  .skill-icon {
+    font-size: 2rem; margin-bottom: 20px;
+    display: block;
+  }
+  .skill-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.4rem;
+    letter-spacing: 2px;
+    color: white;
+    margin-bottom: 12px;
+  }
+  .skill-desc {
+    font-size: 0.85rem;
+    color: rgba(255,255,255,0.35);
+    line-height: 1.7;
+  }
+
+  /* WORK */
+  .work-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 3px;
+    margin-top: 0;
+  }
+
+  .work-item {
+    position: relative;
+    background: #111;
+    aspect-ratio: 16/9;
+    overflow: hidden;
+    display: flex; align-items: flex-end;
+    padding: 28px;
+    text-decoration: none;
+    color: white;
+  }
+
+  .work-item::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(to top, rgba(0,0,0,0.9) 0%, transparent 60%);
+    z-index: 1;
+    opacity: 0.6;
+    transition: opacity 0.3s;
+  }
+  .work-item:hover::before { opacity: 1; }
+
+  .work-num {
+    position: absolute; top: 24px; left: 28px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 0.9rem;
+    letter-spacing: 3px;
+    color: var(--red);
+    z-index: 2;
+  }
+
+  .play-btn {
+    position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 56px; height: 56px;
+    background: rgba(255,45,45,0.85);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    z-index: 2;
+    opacity: 0;
+    transition: opacity 0.3s, transform 0.3s;
+    backdrop-filter: blur(4px);
+  }
+  .play-btn svg { width: 20px; fill: white; margin-left: 3px; }
+  .work-item:hover .play-btn { opacity: 1; transform: translate(-50%, -50%) scale(1.05); }
+
+  .work-info { position: relative; z-index: 2; }
+  .work-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.3rem;
+    letter-spacing: 2px;
+    color: white;
+    display: block;
+    transition: color 0.2s;
+  }
+  .work-item:hover .work-title { color: var(--accent); }
+  .work-client {
+    font-size: 0.72rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.4);
+    margin-top: 4px;
+    display: block;
+  }
+
+  .work-bg {
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, #1a0505, #0d0d0d);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 8rem;
+    color: rgba(255,255,255,0.03);
+    letter-spacing: -5px;
+  }
+
+  /* CLIENT HIGHLIGHT */
+  .client-section {
+    background: var(--red);
+    padding: 80px 48px;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 40px;
+    flex-wrap: wrap;
+  }
+  .client-text {}
+  .client-label {
+    font-size: 0.65rem; letter-spacing: 5px;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.6);
+    margin-bottom: 12px;
+  }
+  .client-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(2.5rem, 5vw, 4.5rem);
+    color: white;
+    line-height: 1;
+  }
+  .client-sub {
+    font-size: 0.9rem;
+    color: rgba(255,255,255,0.7);
+    margin-top: 8px;
+  }
+  .client-badge {
+    background: white;
+    color: var(--red);
+    padding: 16px 36px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem;
+    letter-spacing: 3px;
+    white-space: nowrap;
+  }
+
+  /* CONTACT */
+  .contact-section {
+    padding: 120px 48px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 80px;
+    align-items: center;
+  }
+
+  .contact-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(3rem, 6vw, 6rem);
+    line-height: 0.95;
+    color: white;
+  }
+  .contact-title span { color: var(--red); }
+
+  .contact-links { display: flex; flex-direction: column; gap: 32px; }
+
+  .contact-item {
+    display: flex; flex-direction: column; gap: 6px;
+    padding-bottom: 32px;
+    border-bottom: 1px solid #1a1a1a;
+  }
+  .contact-item:last-child { border: none; padding-bottom: 0; }
+
+  .contact-type {
+    font-size: 0.65rem;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .contact-val {
+    font-size: 1.05rem;
+    color: white;
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+  .contact-val:hover { color: var(--red); }
+
+  /* FOOTER */
+  footer {
+    border-top: 1px solid #1a1a1a;
+    padding: 32px 48px;
+    display: flex; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: 16px;
+  }
+  .footer-copy {
+    font-size: 0.72rem;
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+  .footer-brand {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem;
+    color: rgba(255,255,255,0.1);
+    letter-spacing: 4px;
+  }
+
+  /* ANIMATIONS */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .reveal {
+    opacity: 0;
+    transform: translateY(40px);
+    transition: opacity 0.8s ease, transform 0.8s ease;
+  }
+  .reveal.visible { opacity: 1; transform: none; }
+
+  /* RESPONSIVE */
+  @media (max-width: 768px) {
+    nav { padding: 20px 24px; }
+    .nav-links { display: none; }
+    .hero { padding: 0 24px 60px; }
+    section { padding: 80px 24px; }
+    .about-grid, .contact-section { grid-template-columns: 1fr; gap: 48px; }
+    .skills-grid { grid-template-columns: 1fr; }
+    .work-grid { grid-template-columns: 1fr; }
+    .client-section { padding: 60px 24px; }
+    footer { padding: 24px; }
+    .scroll-hint { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">SY</div>
+  <div class="nav-links">
+    <a href="#about">About</a>
+    <a href="#work">Work</a>
+    <a href="#skills">Skills</a>
+    <a href="#contact">Contact</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero" id="home">
+  <div class="hero-bg"></div>
+  <div class="hero-noise"></div>
+  <div class="hero-line"></div>
+  <div class="tag">Video Editor — Available for hire</div>
+  <h1>SAHIL<br><span>YADAV</span></h1>
+  <p class="hero-sub">Crafting cinematic stories frame by frame. From raw footage to viral reels — I make content that stops the scroll.</p>
+  <div class="hero-cta">
+    <a href="#work" class="btn-primary">View My Work</a>
+    <a href="#contact" class="btn-ghost">Let's Talk</a>
+  </div>
+  <div class="scroll-hint">Scroll Down</div>
+</section>
+
+<!-- MARQUEE -->
+<div class="marquee-wrap">
+  <div class="marquee-track">
+    <span>Video Editing</span><span class="highlight">✦</span>
+    <span>Reels & Shorts</span><span class="highlight">✦</span>
+    <span>Color Grading</span><span class="highlight">✦</span>
+    <span>Motion Graphics</span><span class="highlight">✦</span>
+    <span>Storytelling</span><span class="highlight">✦</span>
+    <span>Content Creator</span><span class="highlight">✦</span>
+    <span>Video Editing</span><span class="highlight">✦</span>
+    <span>Reels & Shorts</span><span class="highlight">✦</span>
+    <span>Color Grading</span><span class="highlight">✦</span>
+    <span>Motion Graphics</span><span class="highlight">✦</span>
+    <span>Storytelling</span><span class="highlight">✦</span>
+    <span>Content Creator</span><span class="highlight">✦</span>
+  </div>
+</div>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="section-label">About Me</div>
+  <div class="about-grid">
+    <div>
+      <h2 class="about-title reveal">I DON'T JUST<br>EDIT<br><em>I create.</em></h2>
+      <div class="stats reveal">
+        <div class="stat-item">
+          <div class="stat-num">2<span>+</span></div>
+          <div class="stat-label">Years Experience</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num">50<span>+</span></div>
+          <div class="stat-label">Projects Delivered</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num">5<span>+</span></div>
+          <div class="stat-label">Happy Clients</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num">∞</div>
+          <div class="stat-label">Creative Energy</div>
+        </div>
+      </div>
+    </div>
+    <div class="reveal">
+      <p class="about-body">
+        Hey, I'm <strong>Sahil Yadav</strong> — a passionate video editor with <strong>1–3 years of hands-on experience</strong> creating content that performs.<br><br>
+        I specialize in fast-paced, high-energy edits tailored for social media — Reels, YouTube Shorts, and long-form content. My work focuses on <strong>rhythm, visual flow, and emotional impact</strong> — editing that doesn't just look good but <em>feels</em> right.<br><br>
+        I've worked with creators across the gaming and lifestyle space, including <strong>Ankeet Gaming (Free Fire)</strong> — helping them grow their online presence through compelling, binge-worthy content.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- SKILLS -->
+<section class="skills-section" id="skills">
+  <div class="section-label">What I Do</div>
+  <div class="skills-grid">
+    <div class="skill-card reveal">
+      <span class="skill-icon">🎬</span>
+      <div class="skill-name">Video Editing</div>
+      <div class="skill-desc">Seamless cuts, pacing, and storytelling. Turning raw footage into engaging, polished videos that keep viewers hooked.</div>
+    </div>
+    <div class="skill-card reveal">
+      <span class="skill-icon">📱</span>
+      <div class="skill-name">Reels & Shorts</div>
+      <div class="skill-desc">Short-form content built for virality. Fast cuts, trending audio sync, and hooks that make people watch again and again.</div>
+    </div>
+    <div class="skill-card reveal">
+      <span class="skill-icon">🎮</span>
+      <div class="skill-name">Gaming Content</div>
+      <div class="skill-desc">High-energy edits for gaming creators — montages, highlights, and cinematic gameplay videos that excite the audience.</div>
+    </div>
+    <div class="skill-card reveal">
+      <span class="skill-icon">🎨</span>
+      <div class="skill-name">Color Grading</div>
+      <div class="skill-desc">Cinematic color work that adds mood and depth. From vibrant social media looks to film-grade color treatments.</div>
+    </div>
+    <div class="skill-card reveal">
+      <span class="skill-icon">✨</span>
+      <div class="skill-name">Motion & VFX</div>
+      <div class="skill-desc">Subtle motion graphics, text animations, and visual effects that elevate production value without overdoing it.</div>
+    </div>
+    <div class="skill-card reveal">
+      <span class="skill-icon">🔊</span>
+      <div class="skill-name">Audio Sync</div>
+      <div class="skill-desc">Beat-matching, sound design, and audio mixing. Edits that feel as good as they look — because audio is half the experience.</div>
+    </div>
+  </div>
+</section>
+
+<!-- WORK -->
+<section id="work" style="padding-bottom: 0;">
+  <div class="section-label" style="padding: 0 0 60px;">Recent Work</div>
+</section>
+<div class="work-grid">
+  <a href="https://www.instagram.com/reel/DVi5-_liVuf/?igsh=NTE3d2V1d3JrbzNx" target="_blank" class="work-item reveal">
+    <div class="work-bg">01</div>
+    <div class="work-num">01</div>
+    <div class="play-btn">
+      <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+    </div>
+    <div class="work-info">
+      <span class="work-title">Reel Edit — Vol. 1</span>
+      <span class="work-client">Instagram Reel</span>
+    </div>
+  </a>
+  <a href="https://www.instagram.com/reel/DU9Af9ZDBcb/?igsh=MTVkOWI5MWxqMDB3dA==" target="_blank" class="work-item reveal">
+    <div class="work-bg">02</div>
+    <div class="work-num">02</div>
+    <div class="play-btn">
+      <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+    </div>
+    <div class="work-info">
+      <span class="work-title">Reel Edit — Vol. 2</span>
+      <span class="work-client">Instagram Reel</span>
+    </div>
+  </a>
+  <a href="https://www.instagram.com/reel/DT9mXpQCfcj/?igsh=bmo1dTFpbnBnMml1" target="_blank" class="work-item reveal">
+    <div class="work-bg">03</div>
+    <div class="work-num">03</div>
+    <div class="play-btn">
+      <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+    </div>
+    <div class="work-info">
+      <span class="work-title">Reel Edit — Vol. 3</span>
+      <span class="work-client">Instagram Reel</span>
+    </div>
+  </a>
+  <a href="https://www.instagram.com/reel/DRb5GxegPUB/?igsh=MXYxamtheTl3MTR4OQ==" target="_blank" class="work-item reveal">
+    <div class="work-bg">04</div>
+    <div class="work-num">04</div>
+    <div class="play-btn">
+      <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+    </div>
+    <div class="work-info">
+      <span class="work-title">Reel Edit — Vol. 4</span>
+      <span class="work-client">Instagram Reel</span>
+    </div>
+  </a>
+  <a href="https://www.instagram.com/reel/DPR5EzYE0gU/?igsh=NmViZ3EwOXdrdmYw" target="_blank" class="work-item reveal">
+    <div class="work-bg">05</div>
+    <div class="work-num">05</div>
+    <div class="play-btn">
+      <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+    </div>
+    <div class="work-info">
+      <span class="work-title">Reel Edit — Vol. 5</span>
+      <span class="work-client">Instagram Reel</span>
+    </div>
+  </a>
+  <a href="https://www.instagram.com/reel/C6NomB6Rxbf/?igsh=MTBvdno2bDBqcHh2" target="_blank" class="work-item reveal">
+    <div class="work-bg">06</div>
+    <div class="work-num">06</div>
+    <div class="play-btn">
+      <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+    </div>
+    <div class="work-info">
+      <span class="work-title">Reel Edit — Vol. 6</span>
+      <span class="work-client">Instagram Reel</span>
+    </div>
+  </a>
+</div>
+
+<!-- CLIENT HIGHLIGHT -->
+<div class="client-section reveal">
+  <div class="client-text">
+    <div class="client-label">Featured Client</div>
+    <div class="client-name">ANKEET GAMING</div>
+    <div class="client-sub">Free Fire Creator — Ashi Free Fire</div>
+  </div>
+  <div class="client-badge">BIGGEST CLIENT ✦</div>
+</div>
+
+<!-- CONTACT -->
+<section class="contact-section" id="contact">
+  <div>
+    <div class="section-label">Get In Touch</div>
+    <h2 class="contact-title reveal">LET'S MAKE<br>SOMETHING<br><span>GREAT.</span></h2>
+  </div>
+  <div class="contact-links reveal">
+    <div class="contact-item">
+      <span class="contact-type">Phone</span>
+      <a href="tel:9330513230" class="contact-val">+91 93305 13230</a>
+    </div>
+    <div class="contact-item">
+      <span class="contact-type">Email</span>
+      <a href="/cdn-cgi/l/email-protection#73000a14011c0433141e121a1f5d101c1e" class="contact-val"><span class="__cf_email__" data-cfemail="9cefe5fbeef3ebdcfbf1fdf5f0b2fff3f1">[email&#160;protected]</span></a>
+    </div>
+    <div class="contact-item">
+      <span class="contact-type">Instagram Reel</span>
+      <a href="https://www.instagram.com/reel/DVi5-_liVuf/" target="_blank" class="contact-val">View Latest Work →</a>
+    </div>
+    <div class="contact-item">
+      <span class="contact-type">Availability</span>
+      <span class="contact-val" style="color: #4ade80;">✦ Open to new projects</span>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <span class="footer-copy">© 2025 Sahil Yadav. All rights reserved.</span>
+  <span class="footer-brand">SAHIL YADAV</span>
+</footer>
+
+<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
+  // Custom Cursor
+  const cursor = document.getElementById('cursor');
+  const ring = document.getElementById('cursorRing');
+  let mx = 0, my = 0, rx = 0, ry = 0;
+  document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+  function animCursor() {
+    cursor.style.transform = `translate(${mx - 6}px, ${my - 6}px)`;
+    rx += (mx - rx) * 0.12;
+    ry += (my - ry) * 0.12;
+    ring.style.transform = `translate(${rx - 18}px, ${ry - 18}px)`;
+    requestAnimationFrame(animCursor);
+  }
+  animCursor();
+
+  document.querySelectorAll('a, button').forEach(el => {
+    el.addEventListener('mouseenter', () => { cursor.style.transform += ' scale(1.5)'; ring.style.width = '50px'; ring.style.height = '50px'; });
+    el.addEventListener('mouseleave', () => { ring.style.width = '36px'; ring.style.height = '36px'; });
+  });
+
+  // Scroll reveal
+  const reveals = document.querySelectorAll('.reveal');
+  const observer = new IntersectionObserver(entries => {
+    entri
